@@ -1,0 +1,1091 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>야미보드 - 오늘 우리 학교 급식 어때?</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts - Pretendard & Bazzi -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Pretendard:wght@400;600;700;800&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Pretendard', 'sans-serif'],
+                        brand: ['Bagel Fat One', 'cursive'],
+                    },
+                    colors: {
+                        darkBg: '#0f172a',
+                        darkCard: '#1e293b',
+                        neonPurple: '#a855f7',
+                        neonPink: '#f43f5e',
+                        neonCyan: '#06b6d4',
+                        neonYellow: '#eab308',
+                    },
+                    boxShadow: {
+                        'neon-purple': '0 0 15px rgba(168, 85, 247, 0.4)',
+                        'neon-pink': '0 0 15px rgba(244, 63, 94, 0.4)',
+                        'neon-cyan': '0 0 15px rgba(6, 182, 212, 0.4)',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Pretendard', sans-serif;
+            background-color: #0f172a;
+            color: #f8fafc;
+            overflow-x: hidden;
+        }
+        .brand-text {
+            font-family: 'Bagel Fat One', cursive;
+            background: linear-gradient(to right, #a855f7, #f43f5e, #eab308);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        /* Custom scrollbar for cool aesthetics */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #1e293b;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #475569;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #64748b;
+        }
+        /* Shake animation for buttons */
+        @keyframes subtle-shake {
+            0%, 100% { transform: rotate(0deg); }
+            25% { transform: rotate(-2deg); }
+            75% { transform: rotate(2deg); }
+        }
+        .shake-hover:hover {
+            animation: subtle-shake 0.3s ease-in-out infinite;
+        }
+    </style>
+</head>
+<body class="min-h-screen pb-16">
+
+    <!-- Top Decorative Bar -->
+    <div class="h-1.5 w-full bg-gradient-to-right bg-gradient-to-r from-neonPurple via-neonPink to-neonCyan"></div>
+
+    <!-- Header -->
+    <header class="max-w-4xl mx-auto px-4 pt-6 pb-2">
+        <div class="flex justify-between items-center">
+            <!-- Brand Logo -->
+            <div class="flex items-center space-x-2">
+                <span class="text-3xl">🍕</span>
+                <h1 class="text-2xl font-bold tracking-tight brand-text">YUMMY BOARD</h1>
+                <span class="text-xs bg-slate-800 text-slate-300 font-semibold px-2 py-0.5 rounded-full border border-slate-700">Beta</span>
+            </div>
+            <!-- School Selector & Stats -->
+            <div class="flex items-center space-x-3">
+                <button onclick="openSchoolModal()" class="flex items-center space-x-1.5 bg-slate-800/80 hover:bg-slate-700/80 px-3.5 py-1.5 rounded-full border border-slate-700 transition duration-200">
+                    <span class="text-xs text-neonCyan">🏫</span>
+                    <span id="current-school-display" class="text-sm font-semibold text-slate-200">서울세화고등학교</span>
+                    <i class="fa-solid fa-chevron-down text-xs text-slate-400"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- MAIN BODY -->
+    <main class="max-w-4xl mx-auto px-4 mt-4 grid grid-cols-1 md:grid-cols-12 gap-6">
+
+        <div class="md:col-span-4 space-y-4">
+            <!-- Meal Status Board (Countdown / State) -->
+            <div class="bg-gradient-to-br from-slate-800 to-slate-900 border border-slate-700 rounded-3xl p-5 shadow-lg relative overflow-hidden">
+                <div class="absolute -right-6 -bottom-6 text-7xl opacity-10 select-none">🕒</div>
+                <div class="flex items-center space-x-2 text-xs text-slate-400 font-semibold mb-2">
+                    <span class="flex h-2 w-2 relative">
+                        <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-neonCyan opacity-75"></span>
+                        <span class="relative inline-flex rounded-full h-2 w-2 bg-neonCyan"></span>
+                    </span>
+                    <span>급식 타임라인</span>
+                </div>
+                <h2 id="meal-countdown-title" class="text-lg font-bold text-slate-100">점심시간 탈출까지</h2>
+                <div class="text-3xl font-extrabold text-neonCyan tracking-wider my-1.5" id="countdown-timer">
+                    00:00:00
+                </div>
+                <p id="meal-countdown-desc" class="text-xs text-slate-400">오늘 4교시 종 치기만을 버티는 중...</p>
+            </div>
+
+            <!-- Interactive Calendar Date Tabs -->
+            <div class="bg-slate-800/80 border border-slate-700 rounded-3xl p-4 shadow-lg">
+                <div class="flex justify-between items-center mb-4">
+                    <span class="text-xs text-slate-400 font-bold"><i class="fa-regular fa-calendar-days mr-1"></i> 날짜 선택</span>
+                    <button onclick="setToToday()" class="text-xs text-neonPurple font-bold hover:underline">오늘로 복귀</button>
+                </div>
+                <div class="grid grid-cols-5 gap-2" id="date-tabs-container">
+                    <!-- Date tabs will be rendered here dynamically -->
+                </div>
+                
+                <!-- Weekday Text Display -->
+                <div class="mt-4 pt-3 border-t border-slate-700/60 flex justify-between items-center">
+                    <span id="selected-date-string" class="text-sm font-bold text-slate-300">2026년 7월 6일 (월)</span>
+                    <span id="calorie-display" class="text-xs px-2 py-0.5 bg-slate-700 text-neonYellow font-bold rounded-lg border border-slate-600">895 kcal</span>
+                </div>
+            </div>
+
+            <!-- Mini Poll: Favorite Menu Voting -->
+            <div class="bg-slate-800/80 border border-slate-700 rounded-3xl p-4 shadow-lg">
+                <div class="flex items-center space-x-1.5 text-xs text-slate-400 font-bold mb-3">
+                    <span>🔥</span>
+                    <span>급식 실시간 밸런스 게임</span>
+                </div>
+                <p class="text-sm font-bold text-slate-100 mb-3" id="poll-question">오늘 먹고 싶은 간식은?</p>
+                
+                <div class="space-y-2" id="poll-options-container">
+                    <!-- Poll options rendered here dynamically -->
+                </div>
+                <p class="text-[10px] text-slate-500 text-center mt-2.5">매주 새로운 푸드 밸런스가 등록됩니다!</p>
+            </div>
+        </div>
+
+        <div class="md:col-span-8 space-y-6">
+            
+            <!-- INTERACTIVE MEAL TRAY VIEW -->
+            <div class="bg-slate-800/90 border-2 border-slate-700 rounded-3xl p-5 shadow-2xl relative">
+                <!-- Inner Tray Glow Effect -->
+                <div class="absolute inset-0 bg-gradient-to-b from-purple-500/5 to-transparent rounded-3xl pointer-events-none"></div>
+
+                <div class="flex justify-between items-center mb-4 relative z-10">
+                    <div class="flex items-center space-x-2">
+                        <span class="text-lg">🍱</span>
+                        <h3 class="text-base font-bold text-slate-200">터치하여 반찬별 맛평가 작성하기</h3>
+                    </div>
+                    <!-- Legend -->
+                    <span class="text-[11px] text-slate-400 bg-slate-900 px-2 py-0.5 rounded-full border border-slate-700">식판을 눌러봐!</span>
+                </div>
+
+                <!-- PHYSICAL TRAY GRAPHIC -->
+                <div class="bg-slate-900 border-4 border-slate-700 p-5 rounded-2xl shadow-inner grid grid-cols-6 gap-3 mb-4">
+                    
+                    <!-- Top Side Dishes Section -->
+                    <div onclick="selectDish('side1')" id="tray-side1" class="col-span-2 aspect-square bg-slate-800 hover:bg-slate-700 border border-slate-600 rounded-xl flex flex-col items-center justify-center p-2 cursor-pointer transition transform active:scale-95 shadow-md hover:border-neonPurple group">
+                        <span class="text-2xl group-hover:animate-bounce mb-1">🥗</span>
+                        <span class="text-[10px] text-slate-400">반찬 1</span>
+                        <span id="tray-name-side1" class="text-xs font-bold text-center text-slate-200 line-clamp-2">로딩중...</span>
+                    </div>
+
+                    <div onclick="selectDish('side2')" id="tray-side2" class="col-span-2 aspect-square bg-slate-800 hover:bg-slate-700 border border-slate-600 rounded-xl flex flex-col items-center justify-center p-2 cursor-pointer transition transform active:scale-95 shadow-md hover:border-neonPink group">
+                        <span class="text-2xl group-hover:animate-bounce mb-1">🍗</span>
+                        <span class="text-[10px] text-slate-400">메인 반찬</span>
+                        <span id="tray-name-side2" class="text-xs font-bold text-center text-slate-200 line-clamp-2">로딩중...</span>
+                    </div>
+
+                    <div onclick="selectDish('dessert')" id="tray-dessert" class="col-span-2 aspect-square bg-slate-800 hover:bg-slate-700 border border-slate-600 rounded-xl flex flex-col items-center justify-center p-2 cursor-pointer transition transform active:scale-95 shadow-md hover:border-neonYellow group">
+                        <span class="text-2xl group-hover:animate-bounce mb-1">🥤</span>
+                        <span class="text-[10px] text-slate-400">디저트/음료</span>
+                        <span id="tray-name-dessert" class="text-xs font-bold text-center text-slate-200 line-clamp-2">로딩중...</span>
+                    </div>
+
+                    <!-- Bottom Main Dishes Section -->
+                    <div onclick="selectDish('rice')" id="tray-rice" class="col-span-3 h-24 bg-slate-800 hover:bg-slate-700 border border-slate-600 rounded-xl flex flex-col items-center justify-center p-3 cursor-pointer transition transform active:scale-95 shadow-md hover:border-neonCyan group">
+                        <span class="text-3xl group-hover:animate-bounce mb-1">🍚</span>
+                        <span class="text-[10px] text-slate-400">밥</span>
+                        <span id="tray-name-rice" class="text-xs font-bold text-center text-slate-200 line-clamp-1">로딩중...</span>
+                    </div>
+
+                    <div onclick="selectDish('soup')" id="tray-soup" class="col-span-3 h-24 bg-slate-800 hover:bg-slate-700 border border-slate-600 rounded-xl flex flex-col items-center justify-center p-3 cursor-pointer transition transform active:scale-95 shadow-md hover:border-neonPurple group">
+                        <span class="text-3xl group-hover:animate-bounce mb-1">🍲</span>
+                        <span class="text-[10px] text-slate-400">국/찌개</span>
+                        <span id="tray-name-soup" class="text-xs font-bold text-center text-slate-200 line-clamp-1">로딩중...</span>
+                    </div>
+
+                </div>
+
+                <!-- ALLERGENS BAR -->
+                <div class="bg-slate-900/50 rounded-xl p-3 border border-slate-700/50 flex flex-wrap gap-2 items-center">
+                    <span class="text-[10px] text-slate-400 font-bold"><i class="fa-solid fa-circle-exclamation text-neonYellow mr-1"></i> 알레르기 유발 정보:</span>
+                    <span id="allergen-badges" class="flex flex-wrap gap-1.5">
+                        <!-- Badges loaded dynamically -->
+                    </span>
+                </div>
+            </div>
+
+            <div id="review-input-section" class="bg-gradient-to-r from-slate-800 to-slate-850 border border-slate-700 rounded-3xl p-5 shadow-lg transition-all duration-300">
+                <div class="flex items-center justify-between mb-4">
+                    <div class="flex items-center space-x-2">
+                        <span id="selected-dish-emoji" class="text-2xl">🔥</span>
+                        <div>
+                            <span class="text-[10px] uppercase font-extrabold tracking-widest text-neonCyan" id="selected-dish-type">MAIN BANCHAN</span>
+                            <h4 class="text-lg font-bold text-slate-100" id="selected-dish-name">마라탕</h4>
+                        </div>
+                    </div>
+                    <!-- Overall Score Display -->
+                    <div class="bg-slate-900 px-3 py-1.5 rounded-2xl border border-slate-700 flex items-center space-x-1.5">
+                        <span class="text-xs text-slate-400">식판 평균별점</span>
+                        <span class="text-sm font-black text-neonYellow" id="dish-average-rating">★ 4.8</span>
+                    </div>
+                </div>
+
+                <!-- Rating Interface -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-slate-900/60 p-4 rounded-2xl border border-slate-800">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-400 mb-1.5">내 실시간 급식 만족도</label>
+                        <div class="flex space-x-2 text-2xl" id="star-rating-container">
+                            <button onclick="setStarRating(1)" class="hover:scale-115 transition text-slate-600 star-btn">★</button>
+                            <button onclick="setStarRating(2)" class="hover:scale-115 transition text-slate-600 star-btn">★</button>
+                            <button onclick="setStarRating(3)" class="hover:scale-115 transition text-slate-600 star-btn">★</button>
+                            <button onclick="setStarRating(4)" class="hover:scale-115 transition text-slate-600 star-btn">★</button>
+                            <button onclick="setStarRating(5)" class="hover:scale-115 transition text-slate-600 star-btn">★</button>
+                        </div>
+                        <p id="star-rating-hint" class="text-[11px] text-slate-500 mt-1">별을 클릭해 점수를 줘봐!</p>
+                    </div>
+
+                    <!-- 학번 및 실명 입력 (안전한 피드백과 거친 언행 방지를 위한 실명제) -->
+                    <div>
+                        <div class="grid grid-cols-2 gap-2">
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-400 mb-1">학번 <span class="text-neonPink">*</span></label>
+                                <input type="text" id="review-student-id" class="w-full bg-slate-800 border border-slate-700 text-slate-100 px-3 py-1.5 rounded-xl text-xs font-semibold focus:outline-none focus:border-neonPurple" placeholder="예: 30215" maxlength="5">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-400 mb-1">이름 (실명) <span class="text-neonPink">*</span></label>
+                                <input type="text" id="review-real-name" class="w-full bg-slate-800 border border-slate-700 text-slate-100 px-3 py-1.5 rounded-xl text-xs font-semibold focus:outline-none focus:border-neonPurple" placeholder="예: 김세화">
+                            </div>
+                        </div>
+                        <p class="text-[10px] text-slate-500 mt-1.5"><i class="fa-solid fa-shield-halved mr-0.5"></i> 클린한 급식 피드백을 위해 학번 실명제로 운영됩니다.</p>
+                    </div>
+                </div>
+
+                <!-- Review Form -->
+                <div class="mt-4 flex flex-col sm:flex-row gap-2">
+                    <input type="text" id="review-comment" class="flex-grow bg-slate-900 border border-slate-700 text-slate-100 px-4 py-3 rounded-2xl text-sm focus:outline-none focus:border-neonPink" placeholder="오늘 이 반찬에 대한 실시간 한줄평을 남겨봐! (예: 마라탕 폼 미쳤다...)">
+                    <button onclick="submitReview()" class="bg-gradient-to-r from-neonPurple to-neonPink text-white font-bold px-6 py-3 rounded-2xl hover:brightness-110 active:scale-95 transition-all text-sm flex items-center justify-center space-x-1 shake-hover">
+                        <span>리뷰 등록</span>
+                        <i class="fa-regular fa-paper-plane"></i>
+                    </button>
+                </div>
+            </div>
+
+            <div class="bg-slate-800/80 border border-slate-700 rounded-3xl p-5 shadow-lg">
+                <div class="flex justify-between items-center mb-4">
+                    <div class="flex items-center space-x-2">
+                        <span class="flex h-2.5 w-2.5 relative">
+                            <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-neonPink opacity-75"></span>
+                            <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-neonPink"></span>
+                        </span>
+                        <h4 class="text-base font-bold text-slate-200">실시간 급식 맛평가 광장</h4>
+                    </div>
+                    <span id="review-count-badge" class="text-xs bg-slate-900 px-2.5 py-0.5 border border-slate-700 text-slate-300 font-bold rounded-full">0개 맛평가 등록됨</span>
+                </div>
+
+                <!-- Interactive Filters -->
+                <div class="flex space-x-1.5 mb-4 overflow-x-auto pb-1.5">
+                    <button onclick="filterReviews('all')" id="filter-all" class="text-xs bg-neonPurple text-slate-100 font-bold px-3 py-1.5 rounded-full transition flex-shrink-0">전체보기</button>
+                    <button onclick="filterReviews('rice')" id="filter-rice" class="text-xs bg-slate-900 hover:bg-slate-700 text-slate-300 px-3 py-1.5 rounded-full transition flex-shrink-0">🍚 밥</button>
+                    <button onclick="filterReviews('soup')" id="filter-soup" class="text-xs bg-slate-900 hover:bg-slate-700 text-slate-300 px-3 py-1.5 rounded-full transition flex-shrink-0">🍲 국/찌개</button>
+                    <button onclick="filterReviews('side1')" id="filter-side1" class="text-xs bg-slate-900 hover:bg-slate-700 text-slate-300 px-3 py-1.5 rounded-full transition flex-shrink-0">🥗 반찬1</button>
+                    <button onclick="filterReviews('side2')" id="filter-side2" class="text-xs bg-slate-900 hover:bg-slate-700 text-slate-300 px-3 py-1.5 rounded-full transition flex-shrink-0">🍗 메인반찬</button>
+                    <button onclick="filterReviews('dessert')" id="filter-dessert" class="text-xs bg-slate-900 hover:bg-slate-700 text-slate-300 px-3 py-1.5 rounded-full transition flex-shrink-0">🥤 디저트</button>
+                </div>
+
+                <!-- Feed Area -->
+                <div class="space-y-3 max-h-[380px] overflow-y-auto pr-1" id="reviews-feed-container">
+                    <!-- Reviews will be loaded dynamically -->
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <div id="school-modal" class="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4 hidden backdrop-blur-xs">
+        <div class="bg-slate-800 border-2 border-slate-700 rounded-3xl w-full max-w-md p-6 relative shadow-2xl overflow-hidden animate-scaleIn">
+            <button onclick="closeSchoolModal()" class="absolute right-4 top-4 text-slate-400 hover:text-white text-lg">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+            <h3 class="text-xl font-bold text-slate-100 mb-2">🏫 우리 학교 급식 설정</h3>
+            <p class="text-xs text-slate-400 mb-4">현재 야미보드 테스트 버전에서 모의 급식 정보를 지원하는 학교 목록입니다.</p>
+
+            <!-- School Search Input -->
+            <div class="relative mb-4">
+                <span class="absolute inset-y-0 left-3 flex items-center text-slate-400">
+                    <i class="fa-solid fa-magnifying-glass text-sm"></i>
+                </span>
+                <input type="text" id="school-search" oninput="filterSchoolList()" class="w-full bg-slate-900 border border-slate-700 rounded-2xl py-2.5 pl-9 pr-4 text-sm text-slate-200 focus:outline-none focus:border-neonCyan" placeholder="학교명을 입력하세요 (예: 세화, 경기...)">
+            </div>
+
+            <!-- School Options Grid -->
+            <div class="space-y-2 max-h-56 overflow-y-auto pr-1" id="school-options-list">
+                <!-- Set dynamically -->
+            </div>
+
+            <div class="mt-5 pt-3 border-t border-slate-700 flex justify-end space-x-2">
+                <button onclick="closeSchoolModal()" class="text-xs font-bold text-slate-400 hover:text-white px-4 py-2 rounded-xl">취소</button>
+                <button onclick="applySchoolSelection()" class="text-xs font-bold bg-neonCyan text-slate-950 px-5 py-2.5 rounded-xl hover:brightness-110">적용하기</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="toast-container" class="fixed bottom-6 right-6 z-50 flex flex-col space-y-2"></div>
+
+    <script>
+        // --- Web Audio Synthesizer (for high school-friendly cute interface beeps!) ---
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        function playSynthBeep(type) {
+            try {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                
+                if (type === 'success') {
+                    // Quick happy arpeggio
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(440, audioCtx.currentTime); // A4
+                    osc.frequency.exponentialRampToValueAtTime(880, audioCtx.currentTime + 0.1); // A5
+                    gain.gain.setValueAtTime(0.1, audioCtx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.15);
+                    osc.start();
+                    osc.stop(audioCtx.currentTime + 0.15);
+                } else if (type === 'pop') {
+                    // Pop click sound
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(600, audioCtx.currentTime);
+                    osc.frequency.exponentialRampToValueAtTime(150, audioCtx.currentTime + 0.08);
+                    gain.gain.setValueAtTime(0.15, audioCtx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.08);
+                    osc.start();
+                    osc.stop(audioCtx.currentTime + 0.08);
+                } else if (type === 'error') {
+                    // Error buzz
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(180, audioCtx.currentTime);
+                    osc.frequency.linearRampToValueAtTime(120, audioCtx.currentTime + 0.2);
+                    gain.gain.setValueAtTime(0.1, audioCtx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.22);
+                    osc.start();
+                    osc.stop(audioCtx.currentTime + 0.22);
+                }
+            } catch(e) {
+                // Keep moving if Audio Context is blocked/not supported
+            }
+        }
+
+        // --- Mock Database (Multi-School & Multi-Day mock food menus) ---
+        const SCHOOLS = [
+            { id: 'sch-01', name: '서울세화고등학교', region: '서울' },
+            { id: 'sch-02', name: '경기과학고등학교', region: '경기' },
+            { id: 'sch-03', name: '부산외국어고등학교', region: '부산' },
+            { id: 'sch-04', name: '인천송도고등학교', region: '인천' },
+            { id: 'sch-05', name: '대구경북고등학교', region: '대구' },
+        ];
+
+        // 7 days cyclic menus (We represent 5 weekdays dynamically starting from Monday)
+        const WEEK_MENUS = {
+            'Mon': {
+                calorie: '895 kcal',
+                allergens: ['난류', '우유', '대두', '밀', '돼지고기', '아황산류'],
+                rice: '백미밥',
+                soup: '돈사골마라탕 🍲',
+                side1: '계란볶음밥',
+                side2: '바삭 꿔바로우 🍖',
+                dessert: '요구르트 수퍼자이언트 🥤'
+            },
+            'Tue': {
+                calorie: '945 kcal',
+                allergens: ['밀', '토마토', '닭고기', '우유', '새우'],
+                rice: '버터밀크식빵',
+                soup: '양송이크림스프 🍲',
+                side1: '싱싱 모짜렐라 카프레제 샐러드',
+                side2: '통치즈돈까스 🧀',
+                dessert: '딥초코에몽 초코우유 🍫'
+            },
+            'Wed': {
+                calorie: '850 kcal',
+                allergens: ['밀', '대두', '쇠고기', '조개류'],
+                rice: '불닭마요덮밥 🔥',
+                soup: '꼬치어묵우동국 🍲',
+                side1: '바삭야채단호박튀김',
+                side2: '떡볶이 범벅 🌶️',
+                dessert: '살얼음 복숭아 쿨피스 🍑'
+            },
+            'Thu': {
+                calorie: '780 kcal',
+                allergens: ['난류', '우유', '돼지고기', '대두', '조개류'],
+                rice: '흑미가득밥',
+                soup: '속이뻥순두부찌개 🍲',
+                side1: '들기름두부구이 & 김치',
+                side2: '직화 돼지제육쌈밥 🥩',
+                dessert: '할머니표 시원매실차 🧉'
+            },
+            'Fri': {
+                calorie: '1020 kcal',
+                allergens: ['닭고기', '우유', '밀', '대두', '땅콩'],
+                rice: '뿌링뿌링 볶음밥',
+                soup: '볼로네제 스파게티 🍝',
+                side1: '버터갈릭감자튀김 🍟',
+                side2: '순살뿌링클치킨 🍗',
+                dessert: '애플망고 에이드 🥭'
+            }
+        };
+
+        const WEEKDAYS_MAP = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+        const WEEKDAYS_KOR_MAP = ['일', '월', '화', '수', '목', '금', '토'];
+
+        // Default Dynamic Mock Review Pool (To seed the application if localStorage is empty)
+        const SEED_REVIEWS = [
+            { id: 'seed-1', schoolId: 'sch-01', day: 'Mon', dishType: 'side2', dishName: '바삭 꿔바로우 🍖', studentId: '30512', realName: '김민준', rating: 5, comment: '꿔바로우 쫀득하고 고기 꽉 참 ㄷㄷ 역대급 소스 달달함!', timestamp: '오전 11:34' },
+            { id: 'seed-2', schoolId: 'sch-01', day: 'Mon', dishType: 'soup', dishName: '돈사골마라탕 🍲', studentId: '30204', realName: '박서연', rating: 5, comment: '마라탕 마라맛 완전 찐함! 급식실 이모님 사랑합니다 ❤️', timestamp: '오전 11:45' },
+            { id: 'seed-3', schoolId: 'sch-01', day: 'Mon', dishType: 'dessert', dishName: '요구르트 수퍼자이언트 🥤', studentId: '10419', realName: '이예준', rating: 4, comment: '사이즈 대박큼! 한통 다먹고 매점 뛰어갈 필요가 없음.', timestamp: '오전 11:50' },
+            { id: 'seed-4', schoolId: 'sch-01', day: 'Mon', dishType: 'side1', dishName: '계란볶음밥', studentId: '20815', realName: '최다은', rating: 3, comment: '살짝 짠데 마라탕 국물에 말아먹으면 갓벽해짐 조합 개꿀', timestamp: '오전 11:51' },
+            { id: 'seed-5', schoolId: 'sch-01', day: 'Mon', dishType: 'rice', dishName: '백미밥', studentId: '10130', realName: '정지우', rating: 2, comment: '그냥 흰밥임 패스 ㅎㅎ', timestamp: '오전 11:32' },
+        ];
+
+        // --- APP STATE ---
+        let currentSchool = SCHOOLS[0]; // Default: 서울세화고등학교
+        let selectedDate = new Date();  // Default: Today
+        let currentDishType = 'side2';  // Default item focused for review/interactivity
+        let currentStarRating = 5;
+        let activeReviewFilter = 'all';
+
+        // --- LOCAL STORAGE HELPERS ---
+        function getSavedReviews() {
+            const data = localStorage.getItem('yummy_reviews_v1');
+            if (!data) {
+                // Initialize with seed reviews
+                localStorage.setItem('yummy_reviews_v1', JSON.stringify(SEED_REVIEWS));
+                return SEED_REVIEWS;
+            }
+            return JSON.parse(data);
+        }
+
+        function saveReviews(reviews) {
+            localStorage.setItem('yummy_reviews_v1', JSON.stringify(reviews));
+        }
+
+        // --- CORE APPLICATION INITIALIZATION ---
+        window.onload = function() {
+            // Restore previous state if saved
+            const savedSchool = localStorage.getItem('yummy_school');
+            if (savedSchool) {
+                const found = SCHOOLS.find(s => s.id === savedSchool);
+                if (found) currentSchool = found;
+            }
+            
+            // Adjust to current date if weekend (switch default to Friday for display convenience)
+            const dayNum = selectedDate.getDay();
+            if (dayNum === 0 || dayNum === 6) {
+                // Force to Friday for mock demo so menu content always shows up beautifully
+                selectedDate.setDate(selectedDate.getDate() - (dayNum === 0 ? 2 : 1));
+            }
+
+            document.getElementById('current-school-display').innerText = currentSchool.name;
+            
+            // Render components
+            renderDateTabs();
+            loadMenuAndRenderTray();
+            updateCountdownTimer();
+            setInterval(updateCountdownTimer, 1000); // Live countdown ticking
+            
+            // Restore student credentials
+            restoreStudentCredentials();
+            renderPoll();
+            
+            // Initial UI audio play hint on first body touch to unlock Chrome audio
+            document.body.addEventListener('click', () => {
+                if (audioCtx.state === 'suspended') {
+                    audioCtx.resume();
+                }
+            }, { once: true });
+        };
+
+        // --- STUDENT CREDENTIALS AUTO-FILL ---
+        function restoreStudentCredentials() {
+            const savedId = localStorage.getItem('yummy_student_id');
+            const savedName = localStorage.getItem('yummy_real_name');
+            if (savedId) document.getElementById('review-student-id').value = savedId;
+            if (savedName) document.getElementById('review-real-name').value = savedName;
+        }
+
+        // --- CALENDAR DATE RENDERING ---
+        function renderDateTabs() {
+            const container = document.getElementById('date-tabs-container');
+            container.innerHTML = '';
+            
+            // Render 5 weekdays (Mon-Fri) centered around selectedDate week
+            const currentDayOfWeek = selectedDate.getDay(); // 1 to 5 for Mon to Fri
+            const monday = new Date(selectedDate);
+            // Move back to monday
+            monday.setDate(selectedDate.getDate() - (currentDayOfWeek === 0 ? 6 : currentDayOfWeek - 1));
+
+            for (let i = 0; i < 5; i++) {
+                const targetDate = new Date(monday);
+                targetDate.setDate(monday.getDate() + i);
+
+                const dayName = WEEKDAYS_MAP[targetDate.getDay()];
+                const dayKor = WEEKDAYS_KOR_MAP[targetDate.getDay()];
+                const dateNum = targetDate.getDate();
+                const isSelected = targetDate.toDateString() === selectedDate.toDateString();
+
+                const btn = document.createElement('button');
+                btn.className = `flex flex-col items-center py-2.5 px-1.5 rounded-2xl transition duration-200 ${
+                    isSelected 
+                    ? 'bg-gradient-to-b from-neonPurple to-neonPink border-2 border-slate-300 text-slate-100 font-extrabold shadow-neon-purple' 
+                    : 'bg-slate-900/60 hover:bg-slate-700 text-slate-400 border border-slate-700 hover:text-white'
+                }`;
+                btn.onclick = () => {
+                    playSynthBeep('pop');
+                    selectedDate = targetDate;
+                    renderDateTabs();
+                    loadMenuAndRenderTray();
+                };
+
+                btn.innerHTML = `
+                    <span class="text-[10px] opacity-75">${dayKor}</span>
+                    <span class="text-base tracking-tight mt-0.5">${dateNum}</span>
+                `;
+                container.appendChild(btn);
+            }
+
+            // Update bottom date info text
+            const yyyy = selectedDate.getFullYear();
+            const mm = selectedDate.getMonth() + 1;
+            const dd = selectedDate.getDate();
+            const dayKor = WEEKDAYS_KOR_MAP[selectedDate.getDay()];
+            document.getElementById('selected-date-string').innerText = `${yyyy}년 ${mm}월 ${dd}일 (${dayKor})`;
+        }
+
+        function setToToday() {
+            const today = new Date();
+            if (today.getDay() === 0 || today.getDay() === 6) {
+                // If weekend, move to Friday
+                today.setDate(today.getDate() - (today.getDay() === 0 ? 2 : 1));
+                showToast("현재 주말이므로 금요일 식단으로 안내합니다! 😎", "info");
+            } else {
+                showToast("오늘의 급식 메뉴로 돌아갑니다! 🚀", "success");
+            }
+            playSynthBeep('pop');
+            selectedDate = today;
+            renderDateTabs();
+            loadMenuAndRenderTray();
+        }
+
+        // --- MENU LOADER & TRAYS RENDERER ---
+        function loadMenuAndRenderTray() {
+            const dayName = WEEKDAYS_MAP[selectedDate.getDay()] || 'Mon';
+            const menu = WEEK_MENUS[dayName] || WEEK_MENUS['Mon']; // Safeguard fallback
+
+            // Update calorie count
+            document.getElementById('calorie-display').innerText = menu.calorie;
+
+            // Update Interactive Tray Names
+            document.getElementById('tray-name-rice').innerText = menu.rice;
+            document.getElementById('tray-name-soup').innerText = menu.soup;
+            document.getElementById('tray-name-side1').innerText = menu.side1;
+            document.getElementById('tray-name-side2').innerText = menu.side2;
+            document.getElementById('tray-name-dessert').innerText = menu.dessert;
+
+            // Render Allergens
+            const allergenBox = document.getElementById('allergen-badges');
+            allergenBox.innerHTML = '';
+            menu.allergens.forEach(all => {
+                const badge = document.createElement('span');
+                badge.className = "text-[10px] bg-slate-900 border border-slate-800 text-slate-400 px-2 py-0.5 rounded-lg";
+                badge.innerText = all;
+                allergenBox.appendChild(badge);
+            });
+
+            // Re-select currently active dish to update review form
+            selectDish(currentDishType);
+            
+            // Render Review Feed
+            renderReviewsFeed();
+        }
+
+        // --- DISH SELECTOR FROM PHYSICAL TRAY ---
+        function selectDish(dishType) {
+            playSynthBeep('pop');
+            currentDishType = dishType;
+
+            // Reset selection style highlight on other trays
+            ['rice', 'soup', 'side1', 'side2', 'dessert'].forEach(type => {
+                const element = document.getElementById(`tray-${type}`);
+                if (type === dishType) {
+                    element.classList.add('border-neonCyan', 'scale-[1.03]', 'shadow-neon-cyan');
+                    element.classList.remove('border-slate-600', 'bg-slate-800');
+                    element.classList.add('bg-slate-750');
+                } else {
+                    element.classList.remove('border-neonCyan', 'scale-[1.03]', 'shadow-neon-cyan', 'bg-slate-750');
+                    element.classList.add('border-slate-600', 'bg-slate-800');
+                }
+            });
+
+            // Determine Selected Dish Name
+            const dayName = WEEKDAYS_MAP[selectedDate.getDay()] || 'Mon';
+            const menu = WEEK_MENUS[dayName] || WEEK_MENUS['Mon'];
+            const dishName = menu[dishType];
+
+            // Define type tags & emojis
+            const typeLabels = {
+                rice: 'RICE / 메인밥',
+                soup: 'SOUP / 국&찌개',
+                side1: 'SIDE 1 / 첫번째 반찬',
+                side2: 'MAIN DISH / 오늘의 메인',
+                dessert: 'DESSERT / 후식&디저트'
+            };
+            const typeEmojis = { rice: '🍚', soup: '🍲', side1: '🥗', side2: '🍗', dessert: '🥤' };
+
+            // Update Input form text details
+            document.getElementById('selected-dish-emoji').innerText = typeEmojis[dishType];
+            document.getElementById('selected-dish-type').innerText = typeLabels[dishType];
+            document.getElementById('selected-dish-name').innerText = dishName;
+
+            // Update average score calculated dynamically
+            updateDishAverageScore(dishName);
+
+            // Set default star rating to 5 upon switching
+            setStarRating(5);
+        }
+
+        // Calculate and update dish average rating
+        function updateDishAverageScore(dishName) {
+            const reviews = getSavedReviews().filter(r => r.dishName === dishName);
+            const scoreEl = document.getElementById('dish-average-rating');
+            if (reviews.length === 0) {
+                scoreEl.innerHTML = `★ 0.0`;
+            } else {
+                const sum = reviews.reduce((acc, curr) => acc + curr.rating, 0);
+                const avg = (sum / reviews.length).toFixed(1);
+                scoreEl.innerHTML = `★ ${avg} <span class="text-[10px] text-slate-400">(${reviews.length}명)</span>`;
+            }
+        }
+
+        // --- STAR RATING ---
+        function setStarRating(num) {
+            currentStarRating = num;
+            const stars = document.querySelectorAll('.star-btn');
+            
+            stars.forEach((star, idx) => {
+                if (idx < num) {
+                    star.className = "hover:scale-120 transition text-neonYellow star-btn";
+                } else {
+                    star.className = "hover:scale-120 transition text-slate-700 star-btn";
+                }
+            });
+
+            const hints = ["최악이야... 🤢", "내 취향은 아님 😐", "평범한 급식맛 🍚", "오 맛있는데? 😋", "급식 이모님 갓벽함! 🔥"];
+            document.getElementById('star-rating-hint').innerText = hints[num - 1];
+            playSynthBeep('pop');
+        }
+
+        // --- REVIEW SUBMISSION (WITH ACCOUNTABILITY VALIDATION) ---
+        function submitReview() {
+            const studentIdInput = document.getElementById('review-student-id');
+            const realNameInput = document.getElementById('review-real-name');
+            const commentInput = document.getElementById('review-comment');
+
+            const studentId = studentIdInput.value.trim();
+            const realName = realNameInput.value.trim();
+            const comment = commentInput.value.trim();
+
+            const isFiveDigit = /^\d{5}$/.test(studentId);
+
+            if (!studentId || !realName) {
+                showToast("학번과 이름을 모두 정확히 입력해 주세요! 🔒", "error");
+                playSynthBeep('error');
+                return;
+            }
+
+            if (!isFiveDigit) {
+                showToast("학번은 5자리 숫자로 입력해야 합니다! (예: 30215)", "error");
+                playSynthBeep('error');
+                return;
+            }
+
+            if (realName.length < 2) {
+                showToast("이름을 2자 이상의 실명으로 입력해 주세요!", "error");
+                playSynthBeep('error');
+                return;
+            }
+
+            if (!comment) {
+                showToast("오늘 이 반찬에 대한 실시간 맛평가 한줄평을 남겨주세요!", "error");
+                playSynthBeep('error');
+                return;
+            }
+
+            // Save credentials to localStorage for future convenient auto-fill
+            localStorage.setItem('yummy_student_id', studentId);
+            localStorage.setItem('yummy_real_name', realName);
+
+            const dayName = WEEKDAYS_MAP[selectedDate.getDay()] || 'Mon';
+            const menu = WEEK_MENUS[dayName] || WEEK_MENUS['Mon'];
+            const dishName = menu[currentDishType];
+
+            // Build new review object
+            const now = new Date();
+            const timestamp = `오늘 ${now.getHours()}:${String(now.getMinutes()).padStart(2, '0')}`;
+
+            const newReview = {
+                id: 'rev-' + Date.now(),
+                schoolId: currentSchool.id,
+                day: dayName,
+                dishType: currentDishType,
+                dishName: dishName,
+                studentId: studentId,
+                realName: realName,
+                rating: currentStarRating,
+                comment: comment,
+                timestamp: timestamp
+            };
+
+            // Save to localStorage
+            const reviews = getSavedReviews();
+            reviews.unshift(newReview);
+            saveReviews(reviews);
+
+            // Audio & UI Response
+            playSynthBeep('success');
+            showToast("실명 맛평가가 등록되었습니다. 바른 언어 고마워요! 📝", "success");
+
+            // Reset comment only, preserving Student ID / Name for convenience
+            commentInput.value = '';
+
+            // Refresh UI components
+            loadMenuAndRenderTray();
+        }
+
+        // --- FEED RENDERER WITH INTERACTIVE FILTERS ---
+        function filterReviews(filterType) {
+            playSynthBeep('pop');
+            activeReviewFilter = filterType;
+
+            // Reset buttons styling
+            const filterButtons = ['all', 'rice', 'soup', 'side1', 'side2', 'dessert'];
+            filterButtons.forEach(btnType => {
+                const btn = document.getElementById(`filter-${btnType}`);
+                if (btnType === filterType) {
+                    btn.className = "text-xs bg-neonPurple text-slate-100 font-bold px-3 py-1.5 rounded-full transition flex-shrink-0";
+                } else {
+                    btn.className = "text-xs bg-slate-900 hover:bg-slate-750 text-slate-400 px-3 py-1.5 rounded-full transition flex-shrink-0";
+                }
+            });
+
+            renderReviewsFeed();
+        }
+
+        function renderReviewsFeed() {
+            const dayName = WEEKDAYS_MAP[selectedDate.getDay()] || 'Mon';
+            const menu = WEEK_MENUS[dayName] || WEEK_MENUS['Mon'];
+
+            // Filter reviews based on both school & current select date + selected UI category filter
+            let reviews = getSavedReviews().filter(r => r.schoolId === currentSchool.id && r.day === dayName);
+
+            if (activeReviewFilter !== 'all') {
+                reviews = reviews.filter(r => r.dishType === activeReviewFilter);
+            }
+
+            // Update live comments count badge
+            document.getElementById('review-count-badge').innerText = `${reviews.length}개의 맛평가 등록됨`;
+
+            const container = document.getElementById('reviews-feed-container');
+            container.innerHTML = '';
+
+            if (reviews.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-10 text-slate-500">
+                        <p class="text-2xl mb-1">💬</p>
+                        <p class="text-xs font-semibold">아직 오늘의 해당 항목 맛평가가 없습니다.</p>
+                        <p class="text-[10px] opacity-75 mt-0.5">가장 먼저 식판을 눌러 첫 맛평가 리더가 되어보세요!</p>
+                    </div>
+                `;
+                return;
+            }
+
+            reviews.forEach(review => {
+                // Render single feed item card
+                const ratingStars = '★'.repeat(review.rating) + '☆'.repeat(5 - review.rating);
+                const emojiMap = { rice: '🍚', soup: '🍲', side1: '🥗', side2: '🍗', dessert: '🥤' };
+                const dishEmoji = emojiMap[review.dishType] || '🍱';
+
+                // Format student identifier nicely (e.g., 30215 -> 3학년 2반 15번)
+                let formattedStudent = "";
+                if (review.studentId && review.studentId.length === 5) {
+                    const grade = review.studentId.charAt(0);
+                    const clazz = parseInt(review.studentId.substring(1, 3));
+                    const num = parseInt(review.studentId.substring(3, 5));
+                    formattedStudent = `${grade}학년 ${clazz}반 ${num}번 ${review.realName}`;
+                } else {
+                    formattedStudent = review.nickname || "학적 미기입 학생";
+                }
+
+                const card = document.createElement('div');
+                card.className = "bg-slate-900/90 border border-slate-850 p-3.5 rounded-2xl flex flex-col justify-between transition hover:border-slate-700 hover:shadow-md animate-scaleIn";
+                card.innerHTML = `
+                    <div class="flex justify-between items-start mb-1.5">
+                        <div class="flex items-center space-x-1.5">
+                            <span class="text-sm">${dishEmoji}</span>
+                            <span class="text-xs font-extrabold text-neonCyan bg-cyan-950/40 px-2 py-0.5 rounded-md border border-cyan-900/40">${review.dishName}</span>
+                        </div>
+                        <span class="text-xs font-black text-neonYellow tracking-wider">${ratingStars}</span>
+                    </div>
+                    <p class="text-sm font-bold text-slate-100 my-1">${review.comment}</p>
+                    <div class="flex justify-between items-center mt-2 pt-2 border-t border-slate-800/60">
+                        <span class="text-xs font-semibold text-slate-400"><i class="fa-solid fa-user-check mr-1 text-[10px] text-neonPurple"></i> ${formattedStudent}</span>
+                        <div class="flex items-center space-x-3 text-slate-500 text-[11px]">
+                            <span>${review.timestamp}</span>
+                            <button onclick="likeReview('${review.id}', this)" class="hover:text-neonPink flex items-center space-x-1">
+                                <i class="fa-regular fa-heart"></i>
+                                <span class="like-count">0</span>
+                            </button>
+                        </div>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        function likeReview(id, btnElement) {
+            playSynthBeep('pop');
+            const icon = btnElement.querySelector('i');
+            const countEl = btnElement.querySelector('.like-count');
+            let currentCount = parseInt(countEl.innerText);
+
+            if (icon.classList.contains('fa-regular')) {
+                icon.className = 'fa-solid fa-heart text-neonPink';
+                countEl.innerText = currentCount + 1;
+                countEl.className = 'like-count text-neonPink';
+                showToast("리뷰 공감 완료! ❤️", "success");
+            } else {
+                icon.className = 'fa-regular fa-heart';
+                countEl.innerText = currentCount - 1;
+                countEl.className = 'like-count';
+            }
+        }
+
+        // --- COUNTDOWN TIMEOUT FOR BREAK TIMES ---
+        function updateCountdownTimer() {
+            const now = new Date();
+            const countdownEl = document.getElementById('countdown-timer');
+            const titleEl = document.getElementById('meal-countdown-title');
+            const descEl = document.getElementById('meal-countdown-desc');
+
+            // High school standard lunch break: 12:40 PM
+            const targetLunch = new Date(now);
+            targetLunch.setHours(12, 40, 0, 0);
+
+            // Standard dinner break: 5:30 PM (for night self-studying students)
+            const targetDinner = new Date(now);
+            targetDinner.setHours(17, 30, 0, 0);
+
+            let diff, text;
+
+            if (now < targetLunch) {
+                diff = targetLunch - now;
+                titleEl.innerText = "점심 급식실 오픈까지 🕒";
+                descEl.innerText = "오늘 4교시 종 치기만을 숨참고 버틴다...";
+            } else if (now >= targetLunch && now < targetLunch + (60 * 60 * 1000)) { // Active Lunch Hour
+                countdownEl.innerText = "급식 진행중! 🎉";
+                titleEl.innerText = "지금은 실시간 점심시간!";
+                descEl.innerText = "빨리 식판 받아서 맛있게 먹고 맛평가 하러가자!";
+                return;
+            } else if (now >= targetLunch + (60 * 60 * 1000) && now < targetDinner) {
+                diff = targetDinner - now;
+                titleEl.innerText = "석식 배식 타임라인 🕒";
+                descEl.innerText = "야자 탈출을 버티게 하는 원동력은 오직 저녁밥...";
+            } else if (now >= targetDinner && now < targetDinner + (60 * 60 * 1000)) { // Active Dinner Hour
+                countdownEl.innerText = "석식 진행중! 🥩";
+                titleEl.innerText = "맛있게 식사하세요!";
+                descEl.innerText = "석식을 든든하게 먹어야 야간 자율학습을 견딘다.";
+                return;
+            } else {
+                // Out of bound - ready for next morning
+                countdownEl.innerText = "영업 마감! 💤";
+                titleEl.innerText = "오늘 급식이 완료되었습니다.";
+                descEl.innerText = "내일의 마라탕과 치킨이 여러분을 내일 다시 기다립니다!";
+                return;
+            }
+
+            // Calculations
+            const hours = String(Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60))).padStart(2, '0');
+            const minutes = String(Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60))).padStart(2, '0');
+            const seconds = String(Math.floor((diff % (1000 * 60)) / 1000)).padStart(2, '0');
+
+            countdownEl.innerText = `${hours}:${minutes}:${seconds}`;
+        }
+
+        // --- SECTOR: MINI POLL (BALANCE GAME) ---
+        const POLLS = [
+            { question: "🔥 매점 최애 간식 밸런스 토너먼트", opt1: "치킨피자 치즈롤빵", opt2: "불닭볶음면 큰사발", votes1: 421, votes2: 388 }
+        ];
+
+        function renderPoll() {
+            const poll = POLLS[0];
+            document.getElementById('poll-question').innerText = poll.question;
+            
+            const container = document.getElementById('poll-options-container');
+            container.innerHTML = '';
+
+            const total = poll.votes1 + poll.votes2;
+            const pct1 = Math.round((poll.votes1 / total) * 100);
+            const pct2 = 100 - pct1;
+
+            const isVoted = localStorage.getItem('yummy_poll_voted');
+
+            if (isVoted) {
+                // Visual with percentage bars
+                container.innerHTML = `
+                    <div class="space-y-3">
+                        <div class="bg-slate-900 border border-slate-700/60 p-3 rounded-2xl">
+                            <div class="flex justify-between text-xs font-bold text-slate-300 mb-1">
+                                <span>🍞 ${poll.opt1}</span>
+                                <span class="text-neonPurple">${pct1}% (${poll.votes1}표)</span>
+                            </div>
+                            <div class="w-full bg-slate-850 h-3 rounded-full overflow-hidden">
+                                <div class="bg-gradient-to-r from-neonPurple to-neonPink h-full rounded-full" style="width: ${pct1}%"></div>
+                            </div>
+                        </div>
+
+                        <div class="bg-slate-900 border border-slate-700/60 p-3 rounded-2xl">
+                            <div class="flex justify-between text-xs font-bold text-slate-300 mb-1">
+                                <span>🍜 ${poll.opt2}</span>
+                                <span class="text-neonCyan">${pct2}% (${poll.votes2}표)</span>
+                            </div>
+                            <div class="w-full bg-slate-850 h-3 rounded-full overflow-hidden">
+                                <div class="bg-gradient-to-r from-neonCyan to-cyan-400 h-full rounded-full" style="width: ${pct2}%"></div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            } else {
+                // Unvoted - render interactive poll buttons
+                container.innerHTML = `
+                    <div class="grid grid-cols-2 gap-2">
+                        <button onclick="votePoll(1)" class="bg-slate-900 hover:bg-slate-750 border border-slate-700 hover:border-neonPurple text-xs font-bold py-4 px-2 rounded-2xl text-slate-200 text-center transition flex flex-col items-center justify-center space-y-1">
+                            <span class="text-xl">🍞</span>
+                            <span class="line-clamp-1">${poll.opt1}</span>
+                        </button>
+                        <button onclick="votePoll(2)" class="bg-slate-900 hover:bg-slate-750 border border-slate-700 hover:border-neonCyan text-xs font-bold py-4 px-2 rounded-2xl text-slate-200 text-center transition flex flex-col items-center justify-center space-y-1">
+                            <span class="text-xl">🍜</span>
+                            <span class="line-clamp-1">${poll.opt2}</span>
+                        </button>
+                    </div>
+                `;
+            }
+        }
+
+        function votePoll(option) {
+            playSynthBeep('success');
+            if (option === 1) POLLS[0].votes1 += 1;
+            if (option === 2) POLLS[0].votes2 += 1;
+
+            localStorage.setItem('yummy_poll_voted', 'true');
+            showToast("소중한 한 표가 급식 밸런스에 기여되었습니다! 🗳️", "success");
+            renderPoll();
+        }
+
+        // --- SCHOOL SEARCH SELECTION MODAL SYSTEM ---
+        function openSchoolModal() {
+            playSynthBeep('pop');
+            document.getElementById('school-modal').classList.remove('hidden');
+            filterSchoolList();
+        }
+
+        function closeSchoolModal() {
+            playSynthBeep('pop');
+            document.getElementById('school-modal').classList.add('hidden');
+        }
+
+        function filterSchoolList() {
+            const query = document.getElementById('school-search').value.toLowerCase().trim();
+            const listContainer = document.getElementById('school-options-list');
+            listContainer.innerHTML = '';
+
+            const filtered = SCHOOLS.filter(s => s.name.toLowerCase().includes(query) || s.region.toLowerCase().includes(query));
+
+            if (filtered.length === 0) {
+                listContainer.innerHTML = `<p class="text-xs text-slate-500 py-3 text-center">검색 결과가 없습니다.</p>`;
+                return;
+            }
+
+            filtered.forEach(school => {
+                const isSelected = school.id === currentSchool.id;
+                const opt = document.createElement('button');
+                opt.className = `w-full text-left p-3 rounded-2xl border text-sm flex justify-between items-center transition ${
+                    isSelected 
+                    ? 'bg-slate-700/80 border-neonCyan text-white font-bold' 
+                    : 'bg-slate-900/60 border-slate-750 hover:bg-slate-700 text-slate-300'
+                }`;
+                opt.onclick = () => {
+                    playSynthBeep('pop');
+                    currentSchool = school;
+                    filterSchoolList(); // re-render list with updated selected visual
+                };
+
+                opt.innerHTML = `
+                    <span class="flex items-center space-x-2">
+                        <span class="text-xs px-1.5 py-0.5 bg-slate-800 text-slate-400 rounded-lg">${school.region}</span>
+                        <span>${school.name}</span>
+                    </span>
+                    ${isSelected ? '<i class="fa-solid fa-circle-check text-neonCyan"></i>' : '<i class="fa-regular fa-circle text-slate-600"></i>'}
+                `;
+                listContainer.appendChild(opt);
+            });
+        }
+
+        function applySchoolSelection() {
+            playSynthBeep('success');
+            localStorage.setItem('yummy_school', currentSchool.id);
+            document.getElementById('current-school-display').innerText = currentSchool.name;
+            closeSchoolModal();
+            showToast(`${currentSchool.name} 급식 정보가 새로고침되었습니다! 🏫`, "success");
+            
+            // Reload page content based on newly selected school
+            loadMenuAndRenderTray();
+        }
+
+        // --- CUSTOM TOAST NOTIFICATIONS ---
+        function showToast(message, type = "success") {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            
+            let colorBorder = "border-neonPurple shadow-neon-purple";
+            let emoji = "✨";
+
+            if (type === "error") {
+                colorBorder = "border-neonPink shadow-neon-pink";
+                emoji = "🚨";
+            } else if (type === "info") {
+                colorBorder = "border-neonCyan shadow-neon-cyan";
+                emoji = "ℹ️";
+            }
+
+            toast.className = `bg-slate-800 border-l-4 ${colorBorder} text-slate-100 py-3.5 px-5 rounded-2xl shadow-xl flex items-center space-x-2.5 max-w-sm transition-all duration-300 transform translate-x-12 opacity-0 text-xs font-bold`;
+            toast.innerHTML = `
+                <span>${emoji}</span>
+                <span>${message}</span>
+            `;
+
+            container.appendChild(toast);
+
+            // Trigger animation
+            setTimeout(() => {
+                toast.classList.remove('translate-x-12', 'opacity-0');
+            }, 50);
+
+            // Auto dismiss toast
+            setTimeout(() => {
+                toast.classList.add('translate-x-12', 'opacity-0');
+                setTimeout(() => {
+                    toast.remove();
+                }, 300);
+            }, 3000);
+        }
+    </script>
+</body>
+</html>
